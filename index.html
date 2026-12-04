@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIFAS PRO - Sistema de Gestion y Sorteos</title>
+<meta name="description" content="Sistema profesional de rifas: tickets, premios, sorteos aleatorios verificables, reportes y auditoria.">
+</head>
+<body>
+<style>
+/* ============ RIFAS PRO · styles ============ */
+:root{
+  --navy:#0a1931; --navy2:#12295b; --navy3:#1a3a7a;
+  --gold:#c9a227; --gold2:#e8c547; --gold-soft:#f7ecd0;
+  --bg:#f2f4f9; --card:#ffffff; --ink:#16213a; --muted:#6b7690;
+  --line:#e4e8f2; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --info:#2563eb;
+  --radius:16px; --shadow:0 10px 30px rgba(10,25,49,.10);
+  --sidebar-w:248px;
+}
+body[data-theme="clasico"]{ --navy:#1a1a1a; --navy2:#2b2b2b; --navy3:#3d3d3d; --gold:#b8860b; --gold2:#d4af37; --bg:#faf9f6; }
+body[data-theme="premium"]{ --navy:#0b0b0d; --navy2:#161618; --navy3:#232326; --gold:#d4af37; --gold2:#f5d76e; --bg:#101012; --card:#17171a; --ink:#f2ead2; --muted:#a89f83; --line:#2b2b30; --shadow:0 10px 30px rgba(0,0,0,.5); }
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Inter,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); text-align:left;
+  min-height:100vh;
+}
+button,input,select,textarea{font:inherit}
+a{color:var(--navy3)}
+
+/* layout */
+#app{display:flex; min-height:100vh}
+aside#sidebar{
+  width:var(--sidebar-w); flex:0 0 var(--sidebar-w);
+  background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 70%,var(--navy3) 100%);
+  color:#fff; position:sticky; top:0; height:100vh; display:flex; flex-direction:column;
+  z-index:40;
+}
+.brand{padding:20px 18px 14px; border-bottom:1px solid rgba(255,255,255,.12)}
+.brand .logo{display:flex; align-items:center; gap:10px}
+.brand .mark{
+  width:42px;height:42px;border-radius:12px;flex:0 0 42px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:#3a2c00;font-size:22px; box-shadow:0 4px 14px rgba(201,162,39,.5);
+}
+.brand h1{font-size:19px;margin:0;letter-spacing:.5px}
+.brand h1 span{color:var(--gold2)}
+.brand small{color:#cfd8ef;font-size:11.5px;letter-spacing:.4px}
+nav#nav{padding:10px; overflow:auto; flex:1}
+nav#nav button{
+  display:flex;align-items:center;gap:10px;width:100%;
+  background:transparent;border:0;color:#dbe3f7;text-align:left;
+  padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;margin:1px 0;
+}
+nav#nav button .ic{width:22px;text-align:center}
+nav#nav button:hover{background:rgba(255,255,255,.08)}
+nav#nav button.active{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#241c00;font-weight:700}
+.side-foot{padding:12px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#c6cfe8}
+.side-foot b{color:var(--gold2)}
+
+main#main{flex:1;min-width:0;display:flex;flex-direction:column}
+header#topbar{
+  position:sticky;top:0;z-index:30;
+  background:color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+}
+header#topbar .grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--card);font-size:13px}
+select.input,input.input,textarea.input{
+  border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);color:var(--ink);min-width:0;
+}
+select.input:focus,input.input:focus,textarea.input:focus{outline:2px solid var(--gold2);border-color:var(--gold)}
+.btn{
+  border:0;border-radius:10px;padding:10px 15px;cursor:pointer;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2b2000;box-shadow:0 6px 16px rgba(201,162,39,.35)}
+.btn-gold:hover{filter:brightness(1.05)}
+.btn-navy{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff}
+.btn-ghost{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.btn-danger{background:#fee2e2;color:#991b1b;border:1.5px solid #fecaca}
+.btn-ok{background:#dcfce7;color:#166534;border:1.5px solid #bbf7d0}
+.btn-outline-w{background:rgba(255,255,255,.10);border:1.5px solid rgba(255,255,255,.7);color:#fff}
+.btn-outline-w:hover{background:rgba(255,255,255,.22)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+
+#views{padding:20px;max-width:1240px;width:100%;margin:0 auto}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;
+}
+.card h3{margin:0 0 4px;font-size:15px}
+.muted{color:var(--muted);font-size:13px}
+.kpi{display:flex;gap:12px;align-items:center}
+.kpi .n{font-size:26px;font-weight:900}
+.kpi .ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 46px}
+.hero{
+  background:linear-gradient(120deg,var(--navy) 10%,var(--navy2) 55%,var(--navy3) 100%);
+  color:#fff;border-radius:20px;padding:22px;position:relative;overflow:hidden;margin-bottom:16px;
+  border:1px solid rgba(201,162,39,.4);
+}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,197,71,.35),transparent 70%)}
+.hero h2{margin:0 0 6px;font-size:24px} .hero h2 em{color:var(--gold2);font-style:normal}
+.hero p{margin:4px 0;color:#d7def5;max-width:720px}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:1}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+table.tbl th,table.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+table.tbl tr:hover td{background:color-mix(in srgb, var(--gold-soft) 45%, transparent)}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.t-ok{background:#dcfce7;color:#166534} .t-warn{background:#fef3c7;color:#92400e}
+.t-bad{background:#fee2e2;color:#991b1b} .t-info{background:#dbeafe;color:#1e40af} .t-gold{background:var(--gold-soft);color:#7a5c00}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.toolbar .sp{flex:1}
+input[type="search"].input{min-width:180px}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px;max-height:380px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb, var(--card) 70%, var(--bg))}
+.num{
+  border:1.5px solid var(--line);background:var(--card);border-radius:9px;padding:8px 4px;text-align:center;
+  font-weight:800;font-size:13px;cursor:pointer;user-select:none;color:var(--ink);
+}
+.num small{display:block;font-weight:400;font-size:10px;color:var(--muted)}
+.num.disp:hover{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
+.num.sel{background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:var(--gold);color:#2b2000}
+.num.vend{background:#0a1931;color:#fff;border-color:#0a1931;cursor:not-allowed}
+.num.res{background:#fef3c7;border-color:#f59e0b;color:#92400e;cursor:not-allowed}
+body[data-theme="premium"] .num.vend{background:#000;border-color:var(--gold)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+
+/* ticket clásico */
+.ticket{
+  width:100%;max-width:560px;margin:0 auto;background:#fff;color:#111;border-radius:14px;overflow:hidden;
+  border:2px solid #c9a227; box-shadow:0 12px 32px rgba(0,0,0,.18);
+}
+.ticket .thead{background:linear-gradient(135deg,#0a1931,#1a3a7a);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.ticket .thead .tmark{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#e8c547,#c9a227);display:flex;align-items:center;justify-content:center;font-weight:900;color:#3a2c00;font-size:22px}
+.ticket .tbody{padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.ticket .tnum{font-size:40px;font-weight:900;letter-spacing:2px;color:#0a1931}
+.ticket .trow{font-size:13px;margin:2px 0;color:#333}
+.ticket .trow b{color:#000}
+.ticket .tfoot{background:#f7ecd0;border-top:2px dashed #c9a227;padding:10px 16px;font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ticket img.qr{width:110px;height:110px;border:1px solid #ddd;border-radius:8px;background:#fff}
+
+/* sorteo overlay */
+#drawOverlay{position:fixed;inset:0;background:radial-gradient(ellipse at center,#12295b 0%,#060d1f 75%);z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+#drawOverlay.show{display:flex}
+.draw-box{text-align:center;color:#fff;max-width:860px;width:100%}
+.draw-box .prize{color:var(--gold2);font-weight:800;letter-spacing:1px;text-transform:uppercase;font-size:15px}
+#drawNumber{font-size:clamp(70px,16vw,170px);font-weight:900;letter-spacing:6px;margin:8px 0;
+  background:linear-gradient(180deg,#fff,#e8c547);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 60px rgba(232,197,71,.25);font-variant-numeric:tabular-nums}
+#drawName{font-size:clamp(18px,4vw,30px);font-weight:800;min-height:1.4em}
+#drawMeta{color:#c9d4f2}
+#roulette{width:min(420px,80vw);height:26px;margin:14px auto;border-radius:999px;background:#ffffff22;overflow:hidden;border:1px solid #ffffff33}
+#rouletteBar{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:101}
+
+/* modal */
+#modalWrap{position:fixed;inset:0;background:rgba(6,13,31,.55);display:none;align-items:flex-start;justify-content:center;z-index:90;padding:18px;overflow:auto}
+#modalWrap.show{display:flex}
+#modal{background:var(--card);color:var(--ink);border-radius:16px;max-width:640px;width:100%;padding:18px;border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+#modal h3{margin:0 0 10px}
+.frm{display:grid;gap:10px}
+.frm label{font-size:12.5px;font-weight:700;color:var(--muted)}
+.frm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.premio-foto{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#eee}
+.ganadores{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.gcard img{width:100%;height:150px;object-fit:cover;background:linear-gradient(135deg,var(--navy),var(--navy3))}
+.gcard .pad{padding:12px}
+.gcard .wnum{font-size:26px;font-weight:900;color:var(--navy)}
+body[data-theme="premium"] .gcard .wnum{color:var(--gold2)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toastmsg{background:#0a1931;color:#fff;border:1px solid var(--gold);padding:10px 16px;border-radius:999px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:fade .2s}
+footer.foot{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+#loginScreen{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#12295b,#060d1f);padding:16px}
+#loginScreen.show{display:flex}
+.login-card{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:26px;border:2px solid var(--gold);text-align:center}
+.login-card h2{margin:6px 0 2px;color:#0a1931}
+.progress{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:999px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:980px){ .g4{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:1fr 1fr} .two{grid-template-columns:1fr} }
+@media(max-width:760px){
+  #app{flex-direction:column}
+  aside#sidebar{width:100%;flex:none;height:auto;position:sticky;top:0}
+  nav#nav{display:flex;overflow-x:auto;gap:6px;padding:8px}
+  nav#nav button{white-space:nowrap;width:auto}
+  .side-foot,.brand small{display:none}
+  #views{padding:12px}
+  .g4,.g3,.g2{grid-template-columns:1fr}
+  .frm .row2{grid-template-columns:1fr}
+  header#topbar{position:sticky}
+}
+
+/* impresión: solo ticket */
+@media print{
+  body *{visibility:hidden}
+  #printZone, #printZone *{visibility:visible}
+  #printZone{position:absolute;left:0;top:0;width:100%}
+  .ticket{box-shadow:none;max-width:100%}
+}
+
+</style>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="logo"><div class="mark">◈</div><div><h1><span id="brandName">RIFAS PRO</span></h1><small>SISTEMA DE GESTIÓN Y SORTEOS</small></div></div>
+    </div>
+    <nav id="nav">
+      <button data-view="dashboard"><span class="ic">📊</span> Panel</button>
+      <button data-view="rifas"><span class="ic">🎫</span> Rifas</button>
+      <button data-view="premios"><span class="ic">🏆</span> Premios</button>
+      <button data-view="participantes"><span class="ic">👥</span> Participantes</button>
+      <button data-view="ventas"><span class="ic">💰</span> Ventas</button>
+      <button data-view="ticketsv"><span class="ic">🧾</span> Tickets</button>
+      <button data-view="sorteo"><span class="ic">🎲</span> Sorteo</button>
+      <button data-view="ganadores"><span class="ic">🥇</span> Ganadores</button>
+      <button data-view="reportes"><span class="ic">📈</span> Reportes</button>
+      <button data-view="auditoria"><span class="ic">📜</span> Auditoría</button>
+      <button data-view="usuarios"><span class="ic">🔐</span> Usuarios</button>
+      <button data-view="verificacion"><span class="ic">✅</span> Verificar QR</button>
+      <button data-view="config"><span class="ic">⚙️</span> Configuración</button>
+    </nav>
+    <div class="side-foot"><span id="sessInfo">Sin sesión</span><br><button class="btn btn-ghost btn-sm" id="logoutBtn" style="margin-top:8px;color:#fff">Salir</button></div>
+  </aside>
+  <main id="main">
+    <header id="topbar">
+      <b id="topTitle">Panel principal</b>
+      <span class="grow"></span>
+      <select id="rifaSel" class="input" title="Rifa activa"></select>
+      <span class="pill">🏷️ <b id="appNameTop">RIFAS PRO</b></span>
+    </header>
+    <div id="views">
+      <section class="view active" id="v-dashboard"></section>
+      <section class="view" id="v-rifas"></section>
+      <section class="view" id="v-premios"></section>
+      <section class="view" id="v-participantes"></section>
+      <section class="view" id="v-ventas"></section>
+      <section class="view" id="v-ticketsv"></section>
+      <section class="view" id="v-sorteo"></section>
+      <section class="view" id="v-ganadores"></section>
+      <section class="view" id="v-reportes"></section>
+      <section class="view" id="v-auditoria"></section>
+      <section class="view" id="v-usuarios"></section>
+      <section class="view" id="v-verificacion">
+        <div class="hero"><h2>Verificación <em>pública de tickets</em></h2><p>Escanea el QR del ticket o escribe su código para comprobar autenticidad y saber si ganó.</p></div>
+        <div class="card"><div class="toolbar"><input id="verInput" class="input" style="flex:1;min-width:220px" placeholder="Ej: RP-XXXXXX-0007-AB12CD"><button class="btn btn-gold" onclick="buscarCodigo()">Verificar</button></div><div id="verResult"><p class="muted">Ingresa un código de ticket o de sorteo.</p></div></div>
+      </section>
+      <section class="view" id="v-config"></section>
+      <footer class="foot">RIFAS PRO · Panel privado para administradores autorizados · Datos guardados en este equipo · Respalda en Configuración/Reportes</footer>
+    </div>
+  </main>
+</div>
+
+<div id="modalWrap"><div id="modal"></div></div>
+
+<div id="drawOverlay">
+  <div class="draw-box">
+    <div class="prize" id="drawPrize">Premio</div>
+    <div id="drawNumber">0000</div>
+    <div id="roulette"><div id="rouletteBar"></div></div>
+    <div id="drawName"></div>
+    <div class="muted" id="drawMeta" style="margin-top:6px"></div>
+    <div id="drawWinnerCard" style="display:none;margin-top:10px"></div>
+    <div style="margin-top:16px"><button class="btn btn-gold" id="drawCloseBtn" style="display:none" onclick="cerrarOverlay();go('ganadores')">Ver ganadores</button>
+    <button class="btn btn-outline-w btn-sm" style="margin-left:8px" onclick="cerrarOverlay()">Cerrar</button></div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div style="font-size:44px">◈</div>
+    <h2>RIFAS PRO</h2>
+    <p class="muted">Sistema de Gestión y Sorteos · acceso privado</p>
+    <div class="frm" style="text-align:left">
+      <div><label>Usuario</label><select id="loginUsers" class="input" style="width:100%"></select></div>
+      <div><label>PIN</label><input id="loginPin" type="password" class="input" style="width:100%" placeholder="••••" inputmode="numeric"></div>
+      <button class="btn btn-gold" id="loginBtn" style="width:100%">Ingresar</button>
+      <p class="muted" style="text-align:center">Demo inicial: usuario <b>admin</b> · PIN <b>1234</b><br>Cámbialo en Usuarios.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= RIFAS PRO · app ================= */
+"use strict";
+const LS_KEY = "rifaspro_db_v1";
+const $ = (s, r=document)=>r.querySelector(s);
+const $$ = (s, r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = p => (p||"id")+"_"+Date.now().toString(36)+"_"+Math.floor(Math.random()*1e6).toString(36);
+const padN = (n, len) => String(n).padStart(len||4,"0");
+const numLen = max => String(max).length < 4 ? 4 : String(max).length;
+const todayISO = ()=> new Date().toISOString().slice(0,10);
+const fmtDateTime = iso => { try{ const d=new Date(iso); return d.toLocaleString("es-PE",{dateStyle:"medium",timeStyle:"short"});}catch{ return iso||""; } };
+const fmtDate = iso => { try{ return new Date(iso+"T00:00:00").toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"numeric"});}catch{ return iso||""; } };
+
+function money(v){ const s = DB.config.currency==="USD"?"$":"S/"; return s+" "+Number(v||0).toFixed(2); }
+function cryptoInt(min,max){ // aleatorio criptográfico
+  const r = new Uint32Array(1); crypto.getRandomValues(r);
+  return min + (r[0] % (max-min+1));
+}
+function codeHash(str){ let h1=0xdeadbeef,h2=0x41c6ce57; for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677);} h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36).toUpperCase(); }
+function ticketCode(rifaId, numero){ return ("RP-"+rifaId.slice(-6).toUpperCase()+"-"+numero+"-"+codeHash(rifaId+":"+numero).slice(0,6)).replace(/[^A-Z0-9-]/g,""); }
+function qrURL(text){ return "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data="+encodeURIComponent(text); }
+function toast(msg){ const w=$("#toast"); const d=document.createElement("div"); d.className="toastmsg"; d.textContent=msg; w.appendChild(d); setTimeout(()=>{d.style.opacity="0"; setTimeout(()=>d.remove(),300);},2600); }
+function download(filename, content, mime){ const b = content instanceof Blob?content:new Blob([content],{type:mime||"text/plain;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+function toCSV(rows){ return "\ufeff"+rows.map(r=>r.map(c=>{ c=String(c??""); return /[;",\n"]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(";")).join("\n"); }
+
+/* ---------- DB ---------- */
+let DB = null;
+function defaultDB(){
+  const r1 = uid("rifa"), u1 = uid("user");
+  return {
+    config:{ appName:"RIFAS PRO", org:"Mi Organización", theme:"moderno", currency:"PEN", accessMode:"privado", drawMode:"animacion", priceDefault:10, footerNote:"Conserve este ticket. Sorteo ante responsables designados." },
+    users:[{id:u1,name:"Administrador",user:"admin",pin:"1234",role:"admin",active:true,createdAt:new Date().toISOString()}],
+    rifas:[{id:r1,nombre:"Gran Rifa de Aniversario",descripcion:"Sorteo benéfico anual. ¡Participa y gana!",fechaSorteo:todayISO(),precio:10,maxNumeros:2000,estado:"activa",createdAt:new Date().toISOString(),createdBy:"admin"}],
+    premios:[
+      {id:uid("prem"),rifaId:r1,orden:1,nombre:"Moto 0 km",descripcion:"Moto nueva + casco",foto:"",createdAt:new Date().toISOString()},
+      {id:uid("prem"),rifaId:r1,orden:2,nombre:"Laptop Gamer",descripcion:"16GB RAM · 512GB SSD",foto:"",createdAt:new Date().toISOString()},
+      {id:uid("prem"),rifaId:r1,orden:3,nombre:"S/ 1,000 en efectivo",descripcion:"Premio en efectivo",foto:"",createdAt:new Date().toISOString()}
+    ],
+    participantes:[{id:uid("par"),nombre:"Comprador de ejemplo",dni:"",celular:"999 888 777",correo:"",createdAt:new Date().toISOString()}],
+    tickets:{}, sorteos:[], auditoria:[]
+  };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){ toast("No se pudo guardar (almacenamiento lleno)"); } applyTheme(); }
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ DB=JSON.parse(raw); return; } }catch(e){} DB=defaultDB(); audit("sistema","Base de datos inicial creada"); save(); }
+function audit(accion, detalle, rifaId){ DB.auditoria.unshift({id:uid("aud"),fecha:new Date().toISOString(),usuario:session?.user||"sistema",rol:session?.role||"-",accion,detalle:detalle||"",rifaId:rifaId||""}); if(DB.auditoria.length>2000) DB.auditoria.length=2000; }
+function applyTheme(){ document.body.dataset.theme = DB?.config?.theme || "moderno"; }
+
+/* ---------- sesión ---------- */
+let session = null; // {name,user,role}
+try{ const s=sessionStorage.getItem("rifaspro_session"); if(s) session=JSON.parse(s); }catch(e){}
+function setSession(s){ session=s; if(s) sessionStorage.setItem("rifaspro_session",JSON.stringify(s)); else sessionStorage.removeItem("rifaspro_session"); renderSession(); }
+function requireRole(...roles){ if(!session) return false; if(session.role==="admin") return true; return roles.includes(session.role); }
+
+/* ---------- rifa activa ---------- */
+let rifaId = null;
+function rifas(){ return DB.rifas.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)); }
+function getRifa(id){ return DB.rifas.find(r=>r.id===id) || null; }
+function activeRifa(){ let r = getRifa(rifaId); if(!r){ r = rifas().find(x=>x.estado==="activa") || rifas()[0] || null; rifaId = r?.id||null; } return r; }
+function premiosDe(rid){ return DB.premios.filter(p=>p.rifaId===rid).sort((a,b)=>a.orden-b.orden); }
+function vendidosMap(rid){ return DB.tickets[rid]||{}; }
+function ticketEstado(rid, numero){ const m=vendidosMap(rid); return m[numero]?.estado || "disponible"; }
+function listaVendidos(rid){ const m=vendidosMap(rid); return Object.entries(m).filter(([k,v])=>v.estado==="vendido"); }
+function listaOcupados(rid){ const m=vendidosMap(rid); return Object.entries(m).filter(([k,v])=>v.estado!=="disponible"); }
+function statsRifa(r){
+  const m = vendidosMap(r.id); let vendidos=0,reservados=0,recaudado=0;
+  for(const k in m){ const t=m[k]; if(t.estado==="vendido"){vendidos++; recaudado+=Number(t.monto||r.precio);} else if(t.estado==="reservado") reservados++; }
+  const total=r.maxNumeros, disp=total-vendidos-reservados;
+  return {vendidos,reservados,disponibles:disp,total,recaudado,potencial:total*r.precio,pct:total?Math.round(vendidos/total*100):0};
+}
+function ensureTicketsObj(rid){ if(!DB.tickets[rid]) DB.tickets[rid]={}; return DB.tickets[rid]; }
+
+/* ================= NAV ================= */
+const VIEWS = ["dashboard","rifas","premios","participantes","ventas","ticketsv","sorteo","ganadores","reportes","auditoria","usuarios","verificacion","config"];
+function go(view){
+  $$("#views .view").forEach(v=>v.classList.toggle("active", v.id==="v-"+view));
+  $$("#nav button").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  $("#topTitle").textContent = {dashboard:"Panel principal",rifas:"Rifas",premios:"Premios",participantes:"Participantes",ventas:"Ventas y numeración",ticketsv:"Tickets / Comprobantes",sorteo:"Sorteo",ganadores:"Ganadores y resultados",reportes:"Reportes",auditoria:"Auditoría",usuarios:"Usuarios y roles",verificacion:"Verificación QR",config:"Configuración"}[view]||view;
+  if(view==="dashboard") renderDashboard();
+  if(view==="rifas") renderRifas();
+  if(view==="premios") renderPremios();
+  if(view==="participantes") renderParticipantes();
+  if(view==="ventas") renderVentas();
+  if(view==="ticketsv") renderTicketsV();
+  if(view==="sorteo") renderSorteo();
+  if(view==="ganadores") renderGanadores();
+  if(view==="reportes") renderReportes();
+  if(view==="auditoria") renderAuditoria();
+  if(view==="usuarios") renderUsuarios();
+  if(view==="config") renderConfig();
+  window.scrollTo({top:0});
+}
+function renderSession(){
+  $("#sessInfo").innerHTML = session ? `<b>${esc(session.name)}</b> · rol: ${esc(session.role)}` : "Sin sesión";
+  const sel=$("#rifaSel"); const rs=rifas();
+  sel.innerHTML = rs.map(r=>`<option value="${r.id}">${esc(r.nombre)} (${r.estado})</option>`).join("") || `<option value="">— sin rifas —</option>`;
+  if(rifaId) sel.value=rifaId;
+  const ar=activeRifa(); if(ar) rifaId=ar.id;
+  $("#appNameTop").textContent = DB?.config?.appName || "RIFAS PRO";
+  document.title = (DB?.config?.appName||"RIFAS PRO")+" – Sistema de Gestión y Sorteos";
+  $$("#brandName").forEach(e=>e.textContent=DB?.config?.appName||"RIFAS PRO");
+}
+
+/* ================= MODAL ================= */
+function openModal(html){ $("#modal").innerHTML=html; $("#modalWrap").classList.add("show"); }
+function closeModal(){ $("#modalWrap").classList.remove("show"); $("#modal").innerHTML=""; }
+$("#modalWrap")?.addEventListener?.("click",()=>{});
+function field(lbl, inner){ return `<div><label>${lbl}</label>${inner}</div>`; }
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const r = activeRifa();
+  if(!r){ $("#v-dashboard").innerHTML = `<div class="card"><h3>No hay rifas</h3><p class="muted">Crea tu primera rifa para empezar.</p><button class="btn btn-gold" onclick="go('rifas')">Ir a Rifas</button></div>`; return; }
+  const s = statsRifa(r); const pr = premiosDe(r.id);
+  const recent = listaVendidos(r.id).slice(-6).reverse();
+  const elapsed = DB.sorteos.filter(x=>x.rifaId===r.id);
+  $("#v-dashboard").innerHTML = `
+  <div class="hero">
+    <h2>${esc(r.nombre)} <em>· ${r.estado.toUpperCase()}</em></h2>
+    <p>${esc(r.descripcion||"")} · Sorteo: <b>${esc(fmtDate(r.fechaSorteo))}</b> · Precio: <b>${money(r.precio)}</b> · Números: <b>0001–${padN(r.maxNumeros,numLen(r.maxNumeros))}</b></p>
+    <div class="progress" style="max-width:520px;margin-top:10px"><i style="width:${s.pct}%"></i></div>
+    <p style="font-size:13px">${s.vendidos} vendidos de ${s.total} (${s.pct}%) · Recaudado ${money(s.recaudado)} de ${money(s.potencial)}</p>
+    <div class="row">
+      <button class="btn btn-gold" onclick="go('ventas')">＋ Vender números</button>
+      <button class="btn btn-outline-w" onclick="go('sorteo')">▶ Ir al sorteo</button>
+      <button class="btn btn-outline-w" onclick="go('ticketsv')">🧾 Tickets</button>
+    </div>
+  </div>
+  <div class="grid g4">
+    <div class="card kpi"><div class="ico" style="background:#dcfce7">🎟️</div><div><div class="n">${s.vendidos}</div><div class="muted">Tickets vendidos</div></div></div>
+    <div class="card kpi"><div class="ico" style="background:#fef3c7">⏳</div><div><div class="n">${s.reservados}</div><div class="muted">Reservados</div></div></div>
+    <div class="card kpi"><div class="ico" style="background:#dbeafe">💰</div><div><div class="n" style="font-size:20px">${money(s.recaudado)}</div><div class="muted">Recaudado</div></div></div>
+    <div class="card kpi"><div class="ico" style="background:#f7ecd0">🏆</div><div><div class="n">${pr.length}/20</div><div class="muted">Premios · ${elapsed.length} sorteados</div></div></div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card"><h3>Últimas ventas</h3>
+      ${recent.length?`<table class="tbl"><tr><th>N°</th><th>Comprador</th><th>Monto</th></tr>${recent.map(([n,t])=>{const p=DB.participantes.find(x=>x.id===t.participanteId);return `<tr><td><b>${n}</b></td><td>${esc(p?.nombre||"—")}</td><td>${money(t.monto)}</td></tr>`}).join("")}</table>`:`<p class="muted">Aún no hay ventas en esta rifa.</p>`}
+      <div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="go('reportes')">Ver reportes</button><button class="btn btn-ghost btn-sm" onclick="exportVentasCSV()">Exportar Excel (CSV)</button></div>
+    </div>
+    <div class="card"><h3>Premios de esta rifa</h3>
+      ${pr.length?pr.map(p=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">${p.foto?`<img src="${p.foto}" class="premio-foto">`:`<div class="premio-foto" style="display:flex;align-items:center;justify-content:center;font-size:24px">🏆</div>`}<div><b>#${p.orden} ${esc(p.nombre)}</b><div class="muted">${esc(p.descripcion||"")}</div></div></div>`).join(""):`<p class="muted">Sin premios. Agrega hasta 20.</p>`}
+      <div class="toolbar"><button class="btn btn-navy btn-sm" onclick="go('premios')">Administrar premios</button></div>
+    </div>
+  </div>`;
+}
+
+/* ================= RIFAS ================= */
+function renderRifas(){
+  const rs = rifas();
+  $("#v-rifas").innerHTML = `
+  <div class="toolbar"><button class="btn btn-gold" onclick="modalRifa()">＋ Nueva rifa</button><span class="sp"></span>
+  <span class="muted">Hasta 5,000 tickets por rifa · estados: borrador → activa → cerrada → sorteada</span></div>
+  <div class="grid g3">${rs.map(r=>{ const s=statsRifa(r); const cls=r.estado==="activa"?"t-ok":r.estado==="borrador"?"t-warn":r.estado==="sorteada"?"t-gold":"t-bad";
+    return `<div class="card"><h3>${esc(r.nombre)}</h3>
+    <div><span class="tag ${cls}">${r.estado}</span> <span class="muted">Sorteo ${esc(fmtDate(r.fechaSorteo))}</span></div>
+    <p class="muted">${esc(r.descripcion||"—")}</p>
+    <p style="font-size:13px">🎟️ ${s.vendidos}/${s.total} vendidos · 💰 ${money(s.recaudado)}<br>Precio ${money(r.precio)} · Rango 0001–${padN(r.maxNumeros,numLen(r.maxNumeros))}</p>
+    <div class="toolbar">
+      <button class="btn btn-ghost btn-sm" onclick="usarRifa('${r.id}')">Usar</button>
+      <button class="btn btn-ghost btn-sm" onclick="modalRifa('${r.id}')">Editar</button>
+      ${r.estado==="borrador"?`<button class="btn btn-ok btn-sm" onclick="cambiarEstado('${r.id}','activa')">Activar</button>`:""}
+      ${r.estado==="activa"?`<button class="btn btn-ghost btn-sm" onclick="cambiarEstado('${r.id}','cerrada')">Cerrar</button>`:""}
+      <button class="btn btn-danger btn-sm" onclick="eliminarRifa('${r.id}')">Eliminar</button>
+    </div></div>`;}).join("")||`<div class="card">Sin rifas.</div>`}</div>`;
+}
+window.usarRifa = id=>{ rifaId=id; save(); renderSession(); go("dashboard"); toast("Rifa seleccionada"); };
+window.cambiarEstado = (id,est)=>{ const r=getRifa(id); if(!r) return; if(!requireRole("admin","operador")) return toast("Sin permiso");
+  if(est==="activa" && r.estado!=="borrador") return toast("Solo borrador → activa");
+  r.estado=est; audit("rifa_estado",`${r.nombre} → ${est}`,id); save(); renderRifas(); renderSession(); toast("Estado: "+est); };
+window.eliminarRifa = id=>{ if(!requireRole("admin")) return toast("Solo administrador");
+  const r=getRifa(id); if(!r) return;
+  const nV=listaVendidos(id).length;
+  openModal(`<h3>Eliminar rifa</h3><p>Se eliminará <b>${esc(r.nombre)}</b> con ${premiosDe(id).length} premios y ${nV} tickets vendidos. Esta acción queda en auditoría.</p>
+  <p class="muted">Escribe ELIMINAR para confirmar.</p><input id="delConf" class="input" style="width:100%" placeholder="ELIMINAR">
+  <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" onclick="doEliminarRifa('${id}')">Eliminar definitivamente</button></div>`); };
+window.doEliminarRifa = id=>{ if($("#delConf").value!=="ELIMINAR") return toast("Escribe ELIMINAR");
+  const r=getRifa(id); DB.rifas=DB.rifas.filter(x=>x.id!==id); DB.premios=DB.premios.filter(x=>x.rifaId!==id); delete DB.tickets[id];
+  DB.sorteos=DB.sorteos.filter(x=>x.rifaId!==id); audit("rifa_eliminar","Eliminada: "+(r?.nombre||id),id);
+  if(rifaId===id) rifaId=null; save(); closeModal(); renderRifas(); renderSession(); };
+window.modalRifa = id=>{
+  if(!requireRole("admin","operador")) return toast("Sin permiso");
+  const r = id?getRifa(id):{nombre:"",descripcion:"",fechaSorteo:todayISO(),precio:DB.config.priceDefault||10,maxNumeros:2000,estado:"borrador"};
+  openModal(`<h3>${id?"Editar rifa":"Nueva rifa"}</h3><div class="frm">
+    ${field("Nombre de la rifa",`<input id="f_nombre" class="input" style="width:100%" value="${esc(r.nombre)}">`)}
+    ${field("Descripción",`<textarea id="f_desc" class="input" style="width:100%" rows="2">${esc(r.descripcion||"")}</textarea>`)}
+    <div class="row2">${field("Fecha de sorteo",`<input id="f_fecha" type="date" class="input" style="width:100%" value="${esc(r.fechaSorteo||todayISO())}">`)}
+    ${field("Precio por ticket",`<input id="f_precio" type="number" min="0" step="0.5" class="input" style="width:100%" value="${r.precio}">`)}</div>
+    <div class="row2">${field("Cantidad de números (máx 5000)",`<select id="f_max" class="input" style="width:100%">${[100,200,500,1000,2000,5000].map(n=>`<option ${r.maxNumeros===n?"selected":""}>${n}</option>`).join("")}</select>`)}
+    ${field("Estado",`<select id="f_estado" class="input" style="width:100%">${["borrador","activa","cerrada","sorteada"].map(e=>`<option ${r.estado===e?"selected":""}>${e}</option>`).join("")}</select>`)}</div>
+    <p class="muted">La numeración se genera automáticamente del 0001 al N, sin duplicados. Cambiar el máximo no borra ventas existentes.</p>
+    <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><span class="sp"></span><button class="btn btn-gold" onclick="saveRifa('${id||""}')">Guardar</button></div></div>`);
+};
+window.saveRifa = id=>{
+  const nombre=$("#f_nombre").value.trim(); if(!nombre) return toast("Nombre requerido");
+  const max=Math.min(5000,Math.max(10,parseInt($("#f_max").value)||2000));
+  if(id){ const r=getRifa(id); Object.assign(r,{nombre,descripcion:$("#f_desc").value.trim(),fechaSorteo:$("#f_fecha").value,precio:Number($("#f_precio").value)||0,maxNumeros:max,estado:$("#f_estado").value}); audit("rifa_editar","Editada: "+nombre,id); }
+  else { const nr={id:uid("rifa"),nombre,descripcion:$("#f_desc").value.trim(),fechaSorteo:$("#f_fecha").value,precio:Number($("#f_precio").value)||0,maxNumeros:max,estado:$("#f_estado").value||"borrador",createdAt:new Date().toISOString(),createdBy:session?.user||"?"};
+    DB.rifas.unshift(nr); rifaId=nr.id; audit("rifa_crear",`Creada: ${nombre} (${max} tickets)`,nr.id); }
+  save(); closeModal(); renderRifas(); renderSession(); toast("Rifa guardada");
+};
+
+/* ================= PREMIOS (máx 20) ================= */
+function renderPremios(){
+  const r=activeRifa(); if(!r){ $("#v-premios").innerHTML=`<div class="card">Selecciona una rifa.</div>`; return; }
+  const pr=premiosDe(r.id);
+  $("#v-premios").innerHTML=`<div class="toolbar"><span class="pill">🎯 ${esc(r.nombre)} · ${pr.length}/20 premios</span><span class="sp"></span>
+    <button class="btn btn-gold" onclick="modalPremio()" ${pr.length>=20?"disabled":""}>＋ Agregar premio</button></div>
+  <div class="grid g3">${pr.map(p=>{ const sort=DB.sorteos.find(s=>s.premioId===p.id);
+    return `<div class="card"><div style="display:flex;gap:10px">${p.foto?`<img src="${p.foto}" class="premio-foto" style="width:84px;height:84px">`:`<div class="premio-foto" style="width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:34px">🏆</div>`}
+    <div><b>#${p.orden} ${esc(p.nombre)}</b><div class="muted">${esc(p.descripcion||"")}</div>
+    ${sort?`<span class="tag t-gold">🏆 Ganó ${sort.numeroGanador} · ${esc(sort.participanteNombre||"")}</span>`:`<span class="tag t-info">pendiente de sorteo</span>`}</div></div>
+    <div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="modalPremio('${p.id}')">Editar</button>
+    <button class="btn btn-ghost btn-sm" onclick="moverPremio('${p.id}',-1)">↑</button><button class="btn btn-ghost btn-sm" onclick="moverPremio('${p.id}',1)">↓</button>
+    <button class="btn btn-danger btn-sm" onclick="delPremio('${p.id}')">Quitar</button></div></div>`;}).join("")||`<div class="card">Sin premios. Agrega hasta 20 con foto.</div>`}</div>`;
+}
+window.moverPremio=(id,dir)=>{ const p=DB.premios.find(x=>x.id===id); if(!p)return; const pr=premiosDe(p.rifaId); const i=pr.findIndex(x=>x.id===id); const j=i+dir; if(j<0||j>=pr.length) return;
+  const a=pr[i],b=pr[j]; const t=a.orden; a.orden=b.orden; b.orden=t; audit("premio_orden",`Reorden: ${a.nombre} ↔ ${b.nombre}`,p.rifaId); save(); renderPremios(); };
+window.delPremio=id=>{ if(!requireRole("admin")) return toast("Solo administrador"); const p=DB.premios.find(x=>x.id===id);
+  if(DB.sorteos.some(s=>s.premioId===id)) return toast("Premio ya sorteado: no se puede quitar");
+  DB.premios=DB.premios.filter(x=>x.id!==id); audit("premio_eliminar","Quitado: "+p.nombre,p.rifaId); save(); renderPremios(); };
+window.modalPremio=id=>{
+  if(!requireRole("admin","operador")) return toast("Sin permiso");
+  const r=activeRifa(); const p=id?DB.premios.find(x=>x.id===id):{nombre:"",descripcion:"",foto:""};
+  const pr=premiosDe(r.id);
+  openModal(`<h3>${id?"Editar premio":"Nuevo premio"} · ${esc(r.nombre)}</h3><div class="frm">
+   ${field("Nombre del premio",`<input id="p_nombre" class="input" style="width:100%" value="${esc(p.nombre)}">`)}
+   ${field("Descripción",`<textarea id="p_desc" class="input" style="width:100%" rows="2">${esc(p.descripcion||"")}</textarea>`)}
+   ${field("Fotografía (opcional)",`<input id="p_foto" type="file" accept="image/*" class="input" style="width:100%"><div style="margin-top:6px">${p.foto?`<img src="${p.foto}" class="premio-foto">`:""}</div><span class="muted">Se guarda comprimida en el equipo.</span>`)}
+   <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><span class="sp"></span><button class="btn btn-gold" onclick="savePremio('${id||""}')">Guardar</button></div></div>`);
+  $("#p_foto").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(); const rd=new FileReader();
+    rd.onload=()=>{ img.onload=()=>{ const c=document.createElement("canvas"); const mx=480; const sc=Math.min(1,mx/Math.max(img.width,img.height)); c.width=img.width*sc; c.height=img.height*sc; c.getContext("2d").drawImage(img,0,0,c.width,c.height); $("#modal").dataset.foto=c.toDataURL("image/jpeg",.72); toast("Foto lista ✓"); }; img.src=rd.result; }; rd.readAsDataURL(f); });
+  if(p.foto) $("#modal").dataset.foto=p.foto; else delete $("#modal").dataset.foto;
+};
+window.savePremio=id=>{
+  const r=activeRifa(); const nombre=$("#p_nombre").value.trim(); if(!nombre) return toast("Nombre requerido");
+  const foto=$("#modal").dataset.foto||"";
+  if(id){ const p=DB.premios.find(x=>x.id===id); Object.assign(p,{nombre,descripcion:$("#p_desc").value.trim(),foto}); audit("premio_editar","Editado: "+nombre,r.id); }
+  else { const pr=premiosDe(r.id); if(pr.length>=20) return toast("Máximo 20 premios"); const nx=Math.max(0,...pr.map(x=>x.orden))+1;
+    DB.premios.push({id:uid("prem"),rifaId:r.id,orden:nx,nombre,descripcion:$("#p_desc").value.trim(),foto,createdAt:new Date().toISOString()}); audit("premio_crear",`Premio #${nx}: ${nombre}`,r.id); }
+  save(); closeModal(); renderPremios();
+};
+
+/* ================= PARTICIPANTES ================= */
+let parQ="";
+function renderParticipantes(){
+  const q=parQ.toLowerCase();
+  const list=DB.participantes.filter(p=>!q||(p.nombre+p.dni+p.celular+p.correo).toLowerCase().includes(q)).slice().reverse().slice(0,300);
+  $("#v-participantes").innerHTML=`<div class="toolbar"><button class="btn btn-gold" onclick="modalPar()">＋ Nuevo participante</button>
+   <input class="input" type="search" placeholder="🔍 Buscar nombre, DNI, celular…" value="${esc(parQ)}" oninput="parQ=this.value;renderParticipantes();const el=$('#v-participantes input');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+   <span class="sp"></span><span class="muted">${DB.participantes.length} registrados</span></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th>Nombre</th><th>DNI</th><th>Celular</th><th>Correo</th><th>Tickets</th><th></th></tr>
+  ${list.map(p=>{ const tk=Object.entries(vendidosMap(activeRifa()?.id||"")).filter(([n,t])=>t.participanteId===p.id&&t.estado==="vendido").map(([n])=>n).join(", ");
+    return `<tr><td><b>${esc(p.nombre)}</b></td><td>${esc(p.dni||"—")}</td><td>${esc(p.celular||"—")}</td><td>${esc(p.correo||"—")}</td><td class="muted" style="max-width:180px">${esc(tk||"—")}</td>
+    <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="modalPar('${p.id}')">Editar</button> <button class="btn btn-danger btn-sm" onclick="delPar('${p.id}')">✕</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="muted">Sin resultados.</td></tr>`}</table></div>`;
+}
+window.modalPar=id=>{
+  const p=id?DB.participantes.find(x=>x.id===id):{nombre:"",dni:"",celular:"",correo:""};
+  openModal(`<h3>${id?"Editar":"Nuevo"} participante</h3><div class="frm">
+   ${field("Nombre completo *",`<input id="c_nombre" class="input" style="width:100%" value="${esc(p.nombre)}">`)}
+   <div class="row2">${field("DNI (opcional)",`<input id="c_dni" class="input" style="width:100%" value="${esc(p.dni||"")}">`)}${field("Celular",`<input id="c_cel" class="input" style="width:100%" value="${esc(p.celular||"")}">`)} </div>
+   ${field("Correo",`<input id="c_cor" class="input" style="width:100%" value="${esc(p.correo||"")}">`)}
+   <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><span class="sp"></span><button class="btn btn-gold" onclick="savePar('${id||""}')">Guardar</button></div></div>`);
+};
+window.savePar=id=>{ const n=$("#c_nombre").value.trim(); if(!n) return toast("Nombre requerido");
+  if(id) Object.assign(DB.participantes.find(x=>x.id===id),{nombre:n,dni:$("#c_dni").value.trim(),celular:$("#c_cel").value.trim(),correo:$("#c_cor").value.trim()});
+  else { DB.participantes.unshift({id:uid("par"),nombre:n,dni:$("#c_dni").value.trim(),celular:$("#c_cel").value.trim(),correo:$("#c_cor").value.trim(),createdAt:new Date().toISOString()}); audit("participante_crear","Registrado: "+n); }
+  save(); closeModal(); renderParticipantes(); toast("Participante guardado"); };
+window.delPar=id=>{ if(!requireRole("admin")) return toast("Solo administrador");
+  const has=Object.values(DB.tickets).some(m=>Object.values(m).some(t=>t.participanteId===id)); if(has) return toast("Tiene tickets asociados: no se puede eliminar");
+  DB.participantes=DB.participantes.filter(x=>x.id!==id); audit("participante_eliminar",id); save(); renderParticipantes(); };
+
+/* ================= VENTAS ================= */
+let vFiltro="todos", vSel=new Set(), vParId="";
+function renderVentas(){
+  const r=activeRifa(); if(!r){ $("#v-ventas").innerHTML=`<div class="card">Sin rifa.</div>`; return; }
+  const L=numLen(r.maxNumeros), m=ensureTicketsObj(r.id), s=statsRifa(r);
+  let nums=[]; for(let i=1;i<=r.maxNumeros;i++) nums.push(padN(i,L));
+  if(vFiltro!=="todos") nums=nums.filter(n=>ticketEstado(r.id,n)===vFiltro);
+  const vis=nums.slice(0,1200);
+  $("#v-ventas").innerHTML=`
+  <div class="card"><div class="toolbar">
+    <span class="pill">🎯 ${esc(r.nombre)} · ${money(r.precio)} c/u</span>
+    <select id="v_par" class="input" style="min-width:220px"><option value="">— Comprador —</option>${DB.participantes.map(p=>`<option value="${p.id}" ${vParId===p.id?"selected":""}>${esc(p.nombre)}${p.dni?" · "+esc(p.dni):""}</option>`).join("")}</select>
+    <button class="btn btn-ghost btn-sm" onclick="modalPar();">＋</button><span class="sp"></span>
+    <select id="v_f" class="input" onchange="vFiltro=this.value;renderVentas()">
+      <option value="todos" ${vFiltro==="todos"?"selected":""}>Todos</option><option value="disponible" ${vFiltro==="disponible"?"selected":""}>Disponibles</option>
+      <option value="reservado" ${vFiltro==="reservado"?"selected":""}>Reservados</option><option value="vendido" ${vFiltro==="vendido"?"selected":""}>Vendidos</option></select>
+  </div>
+  <div class="legend"><span><i class="dot" style="background:#fff;border:1px solid #ccc"></i>Disponible</span><span><i class="dot" style="background:#e8c547"></i>Seleccionado</span><span><i class="dot" style="background:#0a1931"></i>Vendido</span><span><i class="dot" style="background:#f59e0b"></i>Reservado</span>
+  <span class="sp" style="flex:1"></span><span>Mostrando ${vis.length} de ${nums.length} · <b id="vCount">${vSel.size}</b> seleccionados</span></div>
+  <div class="numgrid" id="numgrid">${vis.map(n=>{const e=ticketEstado(r.id,n); const t=m[n]; const nm=t?((DB.participantes.find(p=>p.id===t.participanteId)||{}).nombre||""):"";
+    return `<div class="num ${e==="disponible"?"disp":e==="vendido"?"vend":"res"} ${vSel.has(n)?"sel":""}" data-n="${n}" title="${esc(nm)}">${n}${e!=="disponible"?`<small>${esc((nm||"").slice(0,10))}</small>`:""}</div>`;}).join("")}</div>
+  <div class="toolbar" style="margin-top:12px">
+    <button class="btn btn-ghost btn-sm" onclick="vAleatorios(1)">Aleatorio ×1</button>
+    <button class="btn btn-ghost btn-sm" onclick="vAleatorios(5)">×5</button>
+    <button class="btn btn-ghost btn-sm" onclick="vLimpiar()">Limpiar</button>
+    <select id="v_met" class="input"><option>Efectivo</option><option>Yape / Plin</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select>
+    <span class="sp"></span>
+    <button class="btn btn-ghost" onclick="vReservar()">Reservar</button>
+    <button class="btn btn-gold" id="vVenderBtn" onclick="vVender()">💰 Vender (<span id="vTotal">${money(vSel.size*r.precio)}</span>)</button>
+  </div>
+  <p class="muted">Toque los números disponibles para seleccionarlos. Vendidos y reservados están bloqueados (sin duplicados, incluso con ventas simultáneas se revalidan al guardar). Total: ${s.vendidos}/${s.total} · Recaudado ${money(s.recaudado)}</p></div>`;
+  $("#v_par").addEventListener("change",e=>vParId=e.target.value);
+  $$("#numgrid .num.disp").forEach(d=>d.addEventListener("click",()=>{ const n=d.dataset.n; vSel.has(n)?vSel.delete(n):vSel.add(n); d.classList.toggle("sel"); $("#vCount").textContent=vSel.size; $("#vTotal").textContent=money(vSel.size*r.precio); }));
+}
+window.vAleatorios=k=>{ const r=activeRifa(); const L=numLen(r.maxNumeros); let tries=0; while(k>0&&tries<5000){ tries++; const n=padN(cryptoInt(1,r.maxNumeros),L); if(ticketEstado(r.id,n)==="disponible"&&!vSel.has(n)){vSel.add(n); k--;} } renderVentas(); };
+window.vLimpiar=()=>{ vSel.clear(); renderVentas(); };
+function pedirComprador(){
+  if(!vParId){ toast("Selecciona el comprador"); return null; }
+  return DB.participantes.find(p=>p.id===vParId)||null;
+}
+window.vVender=()=>{
+  if(!requireRole("admin","operador")) return toast("Sin permiso");
+  const r=activeRifa(); if(r.estado!=="activa") return toast("La rifa no está activa (estado: "+r.estado+")");
+  if(!vSel.size) return toast("Selecciona al menos un número");
+  const p=pedirComprador(); if(!p) return;
+  const met=($("#v_met")||{}).value||"Efectivo"; const m=ensureTicketsObj(r.id);
+  let ok=0,dup=[];
+  [...vSel].forEach(n=>{ if(m[n]&&m[n].estado==="vendido"){dup.push(n);return;}
+    m[n]={estado:"vendido",participanteId:p.id,fecha:new Date().toISOString(),monto:r.precio,metodo:met,codigo:ticketCode(r.id,n),vendedor:session?.user||"?"}; ok++; });
+  vSel.clear(); audit("venta",`${ok} ticket(s) a ${p.nombre} (${met}) ${money(ok*r.precio)}`,r.id);
+  save(); renderVentas(); toast(ok?`Vendidos ${ok} ticket(s) ✓`:"Sin ventas"); if(dup.length) toast("Duplicados bloqueados: "+dup.join(", "));
+};
+window.vReservar=()=>{
+  if(!requireRole("admin","operador")) return toast("Sin permiso");
+  const r=activeRifa(); if(!vSel.size) return toast("Selecciona números"); const p=pedirComprador(); if(!p) return;
+  const m=ensureTicketsObj(r.id); let ok=0;
+  [...vSel].forEach(n=>{ if(!m[n]||m[n].estado==="disponible"){ m[n]={estado:"reservado",participanteId:p.id,fecha:new Date().toISOString(),monto:r.precio,metodo:"Reserva",codigo:ticketCode(r.id,n),vendedor:session?.user||"?"}; ok++; } });
+  vSel.clear(); audit("reserva",`${ok} reservado(s) a ${p.nombre}`,r.id); save(); renderVentas(); toast(`Reservados ${ok}`);
+};
+window.anularTicket=(rid,n)=>{ if(!requireRole("admin")) return toast("Solo administrador puede anular");
+  const m=vendidosMap(rid); if(!m[n]) return; const t=m[n]; delete m[n];
+  audit("ticket_anular",`Anulado ticket ${n} (era ${t.estado} de ${(DB.participantes.find(p=>p.id===t.participanteId)||{}).nombre||"?"})`,rid);
+  save(); renderVentas(); renderTicketsV(); toast("Ticket "+n+" anulado (trazable en auditoría)"); };
+
+/* ================= TICKETS vista ================= */
+let tkQ="";
+function renderTicketsV(){
+  const r=activeRifa(); if(!r){ $("#v-ticketsv").innerHTML=`<div class="card">Sin rifa.</div>`; return; }
+  const all=Object.entries(vendidosMap(r.id)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const q=tkQ.toLowerCase();
+  const fil=all.filter(([n,t])=>{ const p=DB.participantes.find(x=>x.id===t.participanteId); return !q||n.includes(q)||(p?.nombre+" "+(p?.dni||"")+" "+t.codigo).toLowerCase().includes(q); }).slice(-120).reverse();
+  $("#v-ticketsv").innerHTML=`<div class="toolbar"><input class="input" type="search" placeholder="🔍 Buscar N°, comprador, DNI o código…" value="${esc(tkQ)}" oninput="tkQ=this.value;renderTicketsV();const el=$('#v-ticketsv input');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+  <span class="sp"></span><span class="muted">${all.length} tickets emitidos</span></div>
+  <div class="grid g2">${fil.map(([n,t])=>{ const p=DB.participantes.find(x=>x.id===t.participanteId)||{};
+    return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">N° ${n}</b>
+    <span class="tag ${t.estado==="vendido"?"t-ok":"t-warn"}">${t.estado}</span></div>
+    <div class="muted">${esc(p.nombre||"—")} ${p.dni?"· DNI "+esc(p.dni):""} · ${money(t.monto)} · ${esc(t.metodo||"")}</div>
+    <div class="muted" style="font-family:monospace">${esc(t.codigo||"")}</div>
+    <div class="toolbar"><button class="btn btn-navy btn-sm" onclick="verTicket('${n}')">🧾 Ver / Imprimir / PDF</button>
+    <button class="btn btn-danger btn-sm" onclick="anularTicket('${r.id}','${n}')">Anular</button></div></div>`;}).join("")||`<div class="card">Sin tickets. Vende desde “Ventas”.</div>`}</div>`;
+}
+window.verTicket=n=>{
+  const r=activeRifa(); const t=(vendidosMap(r.id))[n]; if(!t) return toast("Ticket no existe");
+  const p=DB.participantes.find(x=>x.id===t.participanteId)||{};
+  const code=t.codigo||ticketCode(r.id,n);
+  const verifyUrl=(location.href.split("#")[0])+"#verificar-"+code;
+  openModal(`<div id="printZone"><div class="ticket">
+    <div class="thead"><div class="tmark">◈</div><div><div style="font-weight:900;letter-spacing:1px">${esc(DB.config.appName)} · ${esc(DB.config.org||"")}</div>
+    <div style="font-size:12.5px;opacity:.9">${esc(r.nombre)} · Sorteo ${esc(fmtDate(r.fechaSorteo))}</div></div></div>
+    <div class="tbody"><div>
+      <div class="tnum">N° ${n}</div>
+      <div class="trow">Titular: <b>${esc(p.nombre||"—")}</b>${p.dni?" · DNI "+esc(p.dni):""}</div>
+      <div class="trow">Cel: ${esc(p.celular||"—")} · ${esc(p.correo||"")}</div>
+      <div class="trow">Precio: <b>${money(t.monto)}</b> · ${esc(t.metodo||"")} · ${esc(fmtDateTime(t.fecha))}</div>
+      <div class="trow" style="font-family:monospace;font-size:12px">Código: <b>${esc(code)}</b></div>
+      <div class="trow muted">${esc(DB.config.footerNote||"")}</div>
+    </div><div style="text-align:center"><img class="qr" src="${qrURL(verifyUrl)}" alt="QR"><div style="font-size:11px;color:#555">Escanea para verificar</div></div></div>
+    <div class="tfoot"><span>${esc(r.nombre)}</span><span><b>${esc(code)}</b></span></div>
+  </div></div>
+  <div class="toolbar" style="margin-top:12px"><button class="btn btn-ghost" onclick="closeModal()">Cerrar</button><span class="sp"></span>
+  <button class="btn btn-ghost" onclick="copiarCodigo('${esc(code)}')">Copiar código</button>
+  <button class="btn btn-gold" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button></div>
+  <p class="muted">Para PDF: en el diálogo de impresión elige “Guardar como PDF”. El QR enlaza a la verificación pública del sistema.</p>`);
+};
+window.copiarCodigo=c=>{ navigator.clipboard?.writeText(c).then(()=>toast("Código copiado")); };
+
+/* ================= SORTEO ================= */
+function elegibles(rifa, premioId){
+  const won=new Set(DB.sorteos.filter(s=>s.rifaId===rifa.id).map(s=>s.numeroGanador));
+  return listaVendidos(rifa.id).map(([n])=>n).filter(n=>!won.has(n));
+}
+function renderSorteo(){
+  const r=activeRifa(); if(!r){ $("#v-sorteo").innerHTML=`<div class="card">Sin rifa.</div>`; return; }
+  const pr=premiosDe(r.id); const el=elegibles(r);
+  const done=DB.sorteos.filter(s=>s.rifaId===r.id);
+  $("#v-sorteo").innerHTML=`
+  <div class="hero"><h2>Sorteo <em>${esc(r.nombre)}</em></h2>
+  <p>Elegibles: <b>${el.length}</b> tickets vendidos no premiados · Sorteados: <b>${done.length}/${pr.length}</b> · ${r.estado==="sorteada"?"🔒 Rifa bloqueada (ya sorteada)":"Los ganadores no pueden repetir número en la misma rifa."}</p>
+  <div class="row"><span class="pill">🎲 Aleatorio criptográfico (crypto.getRandomValues)</span><span class="pill">Modo: ${esc(DB.config.drawMode)}</span></div></div>
+  <div class="grid g3">${pr.map(p=>{ const s=done.find(x=>x.premioId===p.id);
+    return `<div class="card"><b>#${p.orden} ${esc(p.nombre)}</b><div class="muted">${esc(p.descripcion||"")}</div>
+    ${s?`<div style="margin-top:8px"><span class="tag t-gold">🏆 ${s.numeroGanador} · ${esc(s.participanteNombre||"")}</span><div class="muted">${esc(fmtDateTime(s.fecha))} · ${esc(s.codigoVerificacion||"")}</div></div>
+    <div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="revocarSorteo('${s.id}')">Revocar (admin)</button></div>`
+    :`<div class="toolbar"><button class="btn btn-gold btn-sm" onclick="iniciarSorteo('${p.id}')" ${r.estado==="sorteada"||!el.length?"disabled":""}>▶ Sortear este premio</button></div>`}</div>`;}).join("")||`<div class="card">Agrega premios primero.</div>`}</div>
+  <div class="card" style="margin-top:14px"><h3>Cierre y acta</h3>
+   <div class="toolbar"><button class="btn btn-navy btn-sm" onclick="actaPDF()">📄 Acta de sorteo (Imprimir/PDF)</button>
+   <button class="btn btn-ghost btn-sm" onclick="bloquearRifa('${r.id}')">🔒 Bloquear rifa (marcar sorteada)</button>
+   <button class="btn btn-ghost btn-sm" onclick="desbloquearRifa('${r.id}')">🔓 Reabrir</button></div>
+   <p class="muted">Bloquear impide nuevos sorteos y ventas: segundo sorteo bloqueado por diseño. Todo queda en auditoría.</p></div>`;
+}
+window.bloquearRifa=id=>{ if(!requireRole("admin")) return toast("Solo admin"); getRifa(id).estado="sorteada"; audit("rifa_bloquear","Rifa marcada como sorteada",id); save(); renderSorteo(); renderSession(); };
+window.desbloquearRifa=id=>{ if(!requireRole("admin")) return toast("Solo admin"); getRifa(id).estado="cerrada"; audit("rifa_reabrir","Rifa reabierta a cerrada",id); save(); renderSorteo(); renderSession(); };
+window.revocarSorteo=id=>{ if(!requireRole("admin")) return toast("Solo admin");
+  const s=DB.sorteos.find(x=>x.id===id); DB.sorteos=DB.sorteos.filter(x=>x.id!==id); audit("sorteo_revocar",`Revocado premio "${s.premioNombre}" N°${s.numeroGanador}`,s.rifaId); save(); renderSorteo(); renderGanadores(); toast("Sorteo revocado"); };
+window.iniciarSorteo=premioId=>{
+  if(!requireRole("admin","operador")) return toast("Sin permiso");
+  const r=activeRifa(); if(r.estado==="sorteada") return toast("Rifa bloqueada");
+  if(r.estado!=="activa"&&r.estado!=="cerrada") return toast("Activa la rifa primero");
+  const p=DB.premios.find(x=>x.id===premioId);
+  if(DB.sorteos.some(s=>s.premioId===premioId)) return toast("Premio ya sorteado");
+  const el=elegibles(r); if(!el.length) return toast("Sin tickets elegibles (vende primero)");
+  lanzarAnimacion(r,p,el);
+};
+function lanzarAnimacion(r,p,el){
+  const mode=DB.config.drawMode||"animacion";
+  const ov=$("#drawOverlay"); ov.classList.add("show");
+  $("#drawPrize").textContent=`Premio #${p.orden} · ${p.nombre}`;
+  $("#drawMeta").textContent=`${el.length} tickets elegibles · ${esc(r.nombre)}`;
+  $("#drawName").textContent=""; $("#drawWinnerCard").style.display="none";
+  const bar=$("#rouletteBar");
+  const finalIdx=cryptoInt(0,el.length-1), ganador=el[finalIdx];
+  if(mode==="instantaneo"){ revelarGanador(r,p,ganador); return; }
+  let ticks = mode==="ruleta"? 60: 45;
+  let i=0; bar.style.width="0%";
+  const iv=setInterval(()=>{
+    const n=el[cryptoInt(0,el.length-1)];
+    $("#drawNumber").textContent=n;
+    $("#drawName").textContent="···";
+    bar.style.width=Math.round(i/ticks*100)+"%";
+    if(++i>=ticks){ clearInterval(iv); bar.style.width="100%"; revelarGanador(r,p,ganador); }
+  }, mode==="ruleta"?70:90);
+}
+function revelarGanador(r,p,numero){
+  const t=(vendidosMap(r.id))[numero]||{};
+  const part=DB.participantes.find(x=>x.id===t.participanteId)||{};
+  $("#drawNumber").textContent=numero;
+  $("#drawName").textContent="🏆 "+(part.nombre||"Sin nombre");
+  $("#drawMeta").textContent=`${r.nombre} · Premio #${p.orden} ${p.nombre} · ${new Date().toLocaleString("es-PE")}`;
+  const code="SORTEO-"+codeHash(r.id+p.id+numero+Date.now()).slice(0,8);
+  const rec={id:uid("sor"),rifaId:r.id,premioId:p.id,premioNombre:p.nombre,numeroGanador:numero,participanteId:part.id||"",participanteNombre:part.nombre||"",fecha:new Date().toISOString(),ejecutadoPor:session?.user||"?",codigoVerificacion:code};
+  DB.sorteos.push(rec); audit("sorteo",`Premio "${p.nombre}" → N°${numero} (${part.nombre||"?"}) [${code}]`,r.id); save();
+  confetti(); toast("¡Ganador: "+numero+"!");
+  const wc=$("#drawWinnerCard"); wc.style.display="block";
+  wc.innerHTML=`<div class="pill" style="margin:0 auto">Código verificable: <b style="font-family:monospace">${code}</b></div>`;
+  $("#drawCloseBtn").style.display="";
+  renderSorteo(); renderGanadores();
+}
+window.cerrarOverlay=()=>{ $("#drawOverlay").classList.remove("show"); };
+function confetti(){
+  const c=$("#confetti"),x=c.getContext("2d"); c.width=innerWidth; c.height=innerHeight;
+  const P=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,w:6+Math.random()*6,h:8+Math.random()*8,c:["#e8c547","#c9a227","#fff","#1a3a7a"][cryptoInt(0,3)],vy:2+Math.random()*3,vx:-1+Math.random()*2,r:Math.random()*Math.PI}));
+  let f=0; const iv=setInterval(()=>{ x.clearRect(0,0,c.width,c.height); P.forEach(p=>{p.y+=p.vy;p.x+=p.vx+Math.sin(p.y/20);p.r+=.05; x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();}); if(++f>220){clearInterval(iv);x.clearRect(0,0,c.width,c.height);} },30);
+}
+window.actaPDF=()=>{
+  const r=activeRifa(); const done=DB.sorteos.filter(s=>s.rifaId===r.id); const s=statsRifa(r);
+  openModal(`<div id="printZone"><div style="font-family:Georgia,serif;max-width:640px;margin:0 auto;color:#111">
+   <h2 style="text-align:center">📜 ACTA DE SORTEO<br><small>${esc(DB.config.appName)} · ${esc(r.nombre)}</small></h2>
+   <p>Fecha del sorteo: <b>${new Date().toLocaleString("es-PE")}</b> · Fecha programada: ${esc(fmtDate(r.fechaSorteo))}<br>
+   Tickets: ${s.total} · Vendidos: ${s.vendidos} · Recaudado: ${money(s.recaudado)} · Ejecutado por: ${esc(session?.user||"?")}</p>
+   <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>Premio</th><th>N° ganador</th><th>Ganador</th><th>Código</th></tr>
+   ${done.map(d=>`<tr><td>#${premiosDe(r.id).find(p=>p.id===d.premioId)?.orden||""} ${esc(d.premioNombre)}</td><td><b>${d.numeroGanador}</b></td><td>${esc(d.participanteNombre||"")}</td><td style="font-family:monospace">${esc(d.codigoVerificacion||"")}</td></tr>`).join("")||`<tr><td colspan="4">Sin sorteos aún.</td></tr>`}</table>
+   <p>Firmas: ____________________ &nbsp;&nbsp; ____________________ &nbsp;&nbsp; ____________________</p>
+   <p><small>Selección aleatoria criptográfica sobre tickets vendidos; un ticket no gana dos premios. Registro en auditoría del sistema.</small></p></div></div>
+   <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cerrar</button><span class="sp"></span><button class="btn btn-gold" onclick="window.print()">🖨️ Imprimir / PDF</button></div>`);
+};
+
+/* ================= GANADORES ================= */
+function renderGanadores(){
+  const r=activeRifa(); const el=$("#v-ganadores"); if(!el) return;
+  if(!r){ el.innerHTML=`<div class="card">Sin rifa.</div>`; return; }
+  const done=DB.sorteos.filter(s=>s.rifaId===r.id);
+  el.innerHTML=`<div class="toolbar"><span class="pill">🏆 ${esc(r.nombre)} · ${done.length} ganadores</span><span class="sp"></span>
+   <button class="btn btn-ghost btn-sm" onclick="go('sorteo')">Ir al sorteo</button></div>
+  <div class="ganadores">${done.map(d=>{ const p=DB.premios.find(x=>x.id===d.premioId)||{};
+    return `<div class="gcard">${p.foto?`<img src="${p.foto}">`:`<img src="" alt="" style="display:none"><div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:linear-gradient(135deg,var(--navy),var(--navy3))">🏆</div>`}
+    <div class="pad"><div class="muted">Premio #${p.orden||""} · ${esc(d.premioNombre)}</div><div class="wnum">N° ${d.numeroGanador}</div>
+    <div><b>${esc(d.participanteNombre||"")}</b></div><div class="muted">${esc(fmtDateTime(d.fecha))} · por ${esc(d.ejecutadoPor||"")}</div>
+    <div class="muted" style="font-family:monospace">${esc(d.codigoVerificacion||"")}</div></div></div>`;}).join("")||`<div class="card">Aún no hay ganadores. Ejecuta el sorteo.</div>`}</div>`;
+}
+
+/* ================= REPORTES ================= */
+function renderReportes(){
+  const r=activeRifa(); if(!r){ $("#v-reportes").innerHTML=`<div class="card">Sin rifa.</div>`; return; }
+  const s=statsRifa(r); const L=numLen(r.maxNumeros);
+  let disp=[]; for(let i=1;i<=r.maxNumeros&&disp.length<400;i++){ const n=padN(i,L); if(ticketEstado(r.id,n)==="disponible") disp.push(n); }
+  const porMet={}; listaVendidos(r.id).forEach(([n,t])=>{ porMet[t.metodo||"—"]=(porMet[t.metodo||"—"]||0)+Number(t.monto||0); });
+  $("#v-reportes").innerHTML=`<div class="grid g4">
+   <div class="card kpi"><div><div class="n">${s.vendidos}</div><div class="muted">Vendidos</div></div></div>
+   <div class="card kpi"><div><div class="n">${s.disponibles}</div><div class="muted">Disponibles</div></div></div>
+   <div class="card kpi"><div><div class="n" style="font-size:19px">${money(s.recaudado)}</div><div class="muted">Recaudado</div></div></div>
+   <div class="card kpi"><div><div class="n" style="font-size:19px">${money(s.potencial-s.recaudado)}</div><div class="muted">Por vender</div></div></div></div>
+  <div class="two" style="margin-top:14px">
+   <div class="card"><h3>Ventas por método de pago</h3>${Object.entries(porMet).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join("")||`<p class="muted">Sin ventas.</p>`}
+   <div class="toolbar"><button class="btn btn-navy btn-sm" onclick="exportVentasCSV()">📊 Exportar ventas a Excel (CSV)</button>
+   <button class="btn btn-ghost btn-sm" onclick="exportPartsCSV()">👥 Participantes (CSV)</button>
+   <button class="btn btn-ghost btn-sm" onclick="exportDispCSV()">🎟️ Disponibles (CSV)</button></div></div>
+   <div class="card"><h3>Números disponibles (primeros ${disp.length})</h3><p class="muted" style="font-family:monospace">${disp.join(" · ")||"—"}</p>
+   <div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="backupJSON()">💾 Copia de seguridad (JSON)</button>
+   <label class="btn btn-ghost btn-sm">📂 Restaurar<input type="file" id="restoreFile" accept=".json" hidden></label></div></div>
+  </div>`;
+  $("#restoreFile")?.addEventListener("change",restoreJSON);
+}
+window.exportVentasCSV=()=>{ const r=activeRifa(); const rows=[["Numero","Comprador","DNI","Celular","Correo","Estado","Monto","Metodo","Fecha","Codigo","Vendedor"]];
+  Object.entries(vendidosMap(r.id)).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([n,t])=>{ const p=DB.participantes.find(x=>x.id===t.participanteId)||{}; rows.push([n,p.nombre,p.dni,p.celular,p.correo,t.estado,t.monto,t.metodo,t.fecha,t.codigo,t.vendedor]); });
+  download(`ventas_${r.nombre.replace(/\W+/g,"_")}.csv`,toCSV(rows),"text/csv;charset=utf-8"); audit("reporte","Exportó ventas CSV ("+(rows.length-1)+")",r.id); save(); toast("Excel/CSV descargado"); };
+window.exportPartsCSV=()=>{ const rows=[["Nombre","DNI","Celular","Correo"]]; DB.participantes.forEach(p=>rows.push([p.nombre,p.dni,p.celular,p.correo])); download("participantes.csv",toCSV(rows),"text/csv;charset=utf-8"); toast("Participantes descargados"); };
+window.exportDispCSV=()=>{ const r=activeRifa(); const L=numLen(r.maxNumeros); const rows=[["Numero","Estado"]]; for(let i=1;i<=r.maxNumeros;i++){const n=padN(i,L); rows.push([n,ticketEstado(r.id,n)]);} download("numeros.csv",toCSV(rows),"text/csv;charset=utf-8"); toast("Numeración descargada"); };
+window.backupJSON=()=>{ download("rifaspro_backup_"+todayISO()+".json",JSON.stringify(DB,null,1),"application/json"); toast("Copia descargada"); };
+function restoreJSON(e){ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.rifas||!d.config) throw 0; DB=d; audit("backup","Restauró copia de seguridad"); save(); renderSession(); go("dashboard"); toast("Respaldo restaurado ✓"); }catch{ toast("Archivo inválido"); } }; rd.readAsText(f); }
+
+/* ================= AUDITORÍA ================= */
+let audQ="";
+function renderAuditoria(){
+  const q=audQ.toLowerCase();
+  const list=DB.auditoria.filter(a=>!q||(a.accion+a.detalle+a.usuario).toLowerCase().includes(q)).slice(0,250);
+  $("#v-auditoria").innerHTML=`<div class="toolbar"><input class="input" type="search" placeholder="🔍 Buscar en historial…" value="${esc(audQ)}" oninput="audQ=this.value;renderAuditoria();const el=$('#v-auditoria input');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+  <span class="sp"></span><button class="btn btn-ghost btn-sm" onclick="exportAudCSV()">Exportar (CSV)</button></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr>
+  ${list.map(a=>`<tr><td style="white-space:nowrap">${esc(fmtDateTime(a.fecha))}</td><td>${esc(a.usuario)} <span class="muted">(${esc(a.rol)})</span></td><td><span class="tag t-info">${esc(a.accion)}</span></td><td>${esc(a.detalle)}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Sin registros.</td></tr>`}</table></div>`;
+}
+window.exportAudCSV=()=>{ const rows=[["Fecha","Usuario","Rol","Accion","Detalle"]]; DB.auditoria.forEach(a=>rows.push([a.fecha,a.usuario,a.rol,a.accion,a.detalle])); download("auditoria.csv",toCSV(rows),"text/csv;charset=utf-8"); toast("Auditoría descargada"); };
+
+/* ================= USUARIOS ================= */
+function renderUsuarios(){
+  if(!requireRole("admin")){ $("#v-usuarios").innerHTML=`<div class="card"><h3>Acceso restringido</h3><p class="muted">Solo el administrador gestiona usuarios y roles.</p></div>`; return; }
+  $("#v-usuarios").innerHTML=`<div class="toolbar"><button class="btn btn-gold" onclick="modalUser()">＋ Nuevo usuario</button><span class="sp"></span><span class="muted">Roles: admin · operador · consulta</span></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="tbl"><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>PIN</th><th>Estado</th><th></th></tr>
+  ${DB.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.user)}</td><td><span class="tag ${u.role==="admin"?"t-gold":u.role==="operador"?"t-info":"t-warn"}">${u.role}</span></td><td>••••</td><td>${u.active?'<span class="tag t-ok">activo</span>':'<span class="tag t-bad">bloqueado</span>'}</td>
+  <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="modalUser('${u.id}')">Editar</button> <button class="btn btn-danger btn-sm" onclick="delUser('${u.id}')">✕</button></td></tr>`).join("")}</table></div>
+  <p class="muted">Sesiones individuales por usuario. Todo lo que hacen queda en auditoría.</p>`;
+}
+window.modalUser=id=>{ const u=id?DB.users.find(x=>x.id===id):{name:"",user:"",pin:"",role:"operador",active:true};
+  openModal(`<h3>${id?"Editar":"Nuevo"} usuario</h3><div class="frm">
+  ${field("Nombre",`<input id="u_name" class="input" style="width:100%" value="${esc(u.name)}">`)}
+  <div class="row2">${field("Usuario",`<input id="u_user" class="input" style="width:100%" value="${esc(u.user)}">`)}${field("PIN (4+ dígitos)",`<input id="u_pin" class="input" style="width:100%" value="${esc(u.pin||"")}" placeholder="••••">`)} </div>
+  <div class="row2">${field("Rol",`<select id="u_role" class="input" style="width:100%">${["admin","operador","consulta"].map(r=>`<option ${u.role===r?"selected":""}>${r}</option>`).join("")}</select>`)}${field("Estado",`<select id="u_act" class="input" style="width:100%"><option value="1" ${u.active?"selected":""}>activo</option><option value="0" ${!u.active?"selected":""}>bloqueado</option></select>`)} </div>
+  <div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><span class="sp"></span><button class="btn btn-gold" onclick="saveUser('${id||""}')">Guardar</button></div></div>`); };
+window.saveUser=id=>{ const name=$("#u_name").value.trim(),user=$("#u_user").value.trim(),pin=$("#u_pin").value.trim();
+  if(!name||!user||pin.length<4) return toast("Completa nombre, usuario y PIN 4+");
+  if(id){ const u=DB.users.find(x=>x.id===id); if(DB.users.some(x=>x.user===user&&x.id!==id)) return toast("Usuario duplicado"); Object.assign(u,{name,user,pin,role:$("#u_role").value,active:$("#u_act").value==="1"}); }
+  else { if(DB.users.some(x=>x.user===user)) return toast("Usuario duplicado"); DB.users.push({id:uid("user"),name,user,pin,role:$("#u_role").value,active:$("#u_act").value==="1",createdAt:new Date().toISOString()}); }
+  audit("usuario","Guardó usuario "+user); save(); closeModal(); renderUsuarios(); };
+window.delUser=id=>{ if(DB.users.length<=1) return toast("Debe quedar 1 usuario"); DB.users=DB.users.filter(x=>x.id!==id); audit("usuario_eliminar",id); save(); renderUsuarios(); };
+
+/* ================= VERIFICACIÓN ================= */
+function renderVerificacion(){ /* estático, se resuelve con buscar */ }
+window.buscarCodigo=()=>{
+  const c=$("#verInput").value.trim().toUpperCase(); const box=$("#verResult");
+  if(!c){ box.innerHTML=`<p class="muted">Escribe el código del ticket o del sorteo.</p>`; return; }
+  let found=null,rifa=null;
+  for(const r of DB.rifas){ const m=vendidosMap(r.id); for(const n in m){ if((m[n].codigo||"").toUpperCase()===c){ found={n,t:m[n]}; rifa=r; break; } } if(found) break; }
+  const sort=DB.sorteos.find(s=>(s.codigoVerificacion||"").toUpperCase()===c);
+  if(sort){ const rp=getRifa(sort.rifaId);
+    box.innerHTML=`<div class="card" style="border-color:var(--gold)"><h3>✅ Sorteo verificado</h3><p>Premio: <b>${esc(sort.premioNombre)}</b> · Rifa: ${esc(rp?.nombre||"")}<br>Número ganador: <b style="font-size:24px">${sort.numeroGanador}</b> · ${esc(sort.participanteNombre||"")}<br><span class="muted">${esc(fmtDateTime(sort.fecha))} · ejecutado por ${esc(sort.ejecutadoPor||"")}</span><br><span style="font-family:monospace">${esc(sort.codigoVerificacion)}</span></p></div>`; return; }
+  if(found){ const p=DB.participantes.find(x=>x.id===found.t.participanteId)||{}; const win=DB.sorteos.find(s=>s.rifaId===rifa.id&&s.numeroGanador===found.n);
+    box.innerHTML=`<div class="card" style="border-color:var(--gold)"><h3>✅ Ticket válido</h3><p>Rifa: <b>${esc(rifa.nombre)}</b> · N° <b style="font-size:24px">${found.n}</b> · ${esc(found.t.estado)}<br>Titular: ${esc(p.nombre||"—")}<br><span style="font-family:monospace">${esc(found.t.codigo)}</span></p>${win?`<p>🏆 <b>¡GANADOR!</b> Premio: ${esc(win.premioNombre)} · ${esc(win.codigoVerificacion)}</p>`:`<p class="muted">${found.t.estado==="vendido"?"Ticket habilitado para el sorteo.":"Ticket aún no habilitado (reservado)."}</p>`}</div>`; return; }
+  // también permite #verificar-CODE en el hash
+  box.innerHTML=`<div class="card"><h3>❌ No encontrado</h3><p class="muted">El código <b style="font-family:monospace">${esc(c)}</b> no existe en este equipo. Si el ticket se vendió en otro dispositivo, pide al administrador verificarlo o sincronizar el respaldo JSON.</p></div>`;
+};
+
+/* ================= CONFIG ================= */
+function renderConfig(){
+  const c=DB.config;
+  $("#v-config").innerHTML=`<div class="grid g2">
+  <div class="card"><h3>Personalización</h3><div class="frm">
+   ${field("Nombre del aplicativo",`<input id="cfg_app" class="input" style="width:100%" value="${esc(c.appName)}">`)}
+   ${field("Organización",`<input id="cfg_org" class="input" style="width:100%" value="${esc(c.org||"")}">`)}
+   <div class="row2">${field("Diseño visual",`<select id="cfg_theme" class="input" style="width:100%"><option value="moderno" ${c.theme==="moderno"?"selected":""}>Moderno: azul marino, dorado y blanco</option><option value="clasico" ${c.theme==="clasico"?"selected":""}>Clásico: blanco, negro y dorado</option><option value="premium" ${c.theme==="premium"?"selected":""}>Premium: negro y dorado</option></select>`)}
+   ${field("Moneda",`<select id="cfg_cur" class="input" style="width:100%"><option value="PEN" ${c.currency==="PEN"?"selected":""}>Soles (S/)</option><option value="USD" ${c.currency==="USD"?"selected":""}>Dólares ($)</option></select>`)}</div>
+   <div class="row2">${field("Presentación del sorteo",`<select id="cfg_draw" class="input" style="width:100%"><option value="animacion" ${c.drawMode==="animacion"?"selected":""}>Animación de números y revelación</option><option value="ruleta" ${c.drawMode==="ruleta"?"selected":""}>Ruleta visual de números</option><option value="instantaneo" ${c.drawMode==="instantaneo"?"selected":""}>Selección instantánea verificable</option></select>`)}
+   ${field("Acceso",`<select id="cfg_acc" class="input" style="width:100%"><option value="privado" ${c.accessMode==="privado"?"selected":""}>Privado: solo autorizados</option><option value="publico" ${c.accessMode==="publico"?"selected":""}>Público: consulta de ganadores abierta</option></select>`)}</div>
+   ${field("Precio por defecto",`<input id="cfg_price" type="number" min="0" step="0.5" class="input" style="width:100%" value="${c.priceDefault||10}">`)}
+   ${field("Nota al pie del ticket",`<input id="cfg_note" class="input" style="width:100%" value="${esc(c.footerNote||"")}">`)}
+   <div class="toolbar"><button class="btn btn-gold" onclick="saveConfig()">Aplicar configuración</button></div></div></div>
+  <div class="card"><h3>Datos y seguridad</h3>
+   <p class="muted">Los datos se guardan en este equipo (navegador). Para trabajo en equipo: usa la misma dirección web del sistema, exporta la <b>copia JSON</b> como respaldo y compártela por Drive; cada operador la restaura en su equipo. Roles: admin total · operador vende y sortea · consulta solo ve.</p>
+   <div class="toolbar"><button class="btn btn-navy btn-sm" onclick="backupJSON()">💾 Descargar respaldo</button>
+   <button class="btn btn-ghost btn-sm" onclick="if(confirm('¿Cargar datos de demostración?')){localStorage.removeItem('${LS_KEY}');location.reload()}">↺ Restablecer demo</button>
+   <button class="btn btn-danger btn-sm" onclick="borrarTodo()">Borrar todo</button></div>
+   <p class="muted">Producción con dinero real: auditoría independiente, cuentas individuales, respaldos y verificación pública del sorteo. Ningún software puede por sí solo impedir toda manipulación.</p></div></div>`;
+}
+window.saveConfig=()=>{ Object.assign(DB.config,{appName:$("#cfg_app").value.trim()||"RIFAS PRO",org:$("#cfg_org").value.trim(),theme:$("#cfg_theme").value,currency:$("#cfg_cur").value,drawMode:$("#cfg_draw").value,accessMode:$("#cfg_acc").value,priceDefault:Number($("#cfg_price").value)||10,footerNote:$("#cfg_note").value.trim()});
+  audit("config","Actualizó configuración"); save(); renderSession(); renderConfig(); toast("Configuración aplicada ✓"); };
+window.borrarTodo=()=>{ if(!requireRole("admin")) return toast("Solo admin"); openModal(`<h3>Borrar todo</h3><p>Se eliminarán rifas, premios, ventas y auditoría de este equipo. Escribe BORRAR.</p><input id="wConf" class="input" style="width:100%"><div class="toolbar"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-danger" onclick="if($('#wConf').value==='BORRAR'){DB=defaultDB();save();closeModal();renderSession();go('dashboard')}else toast('Escribe BORRAR')">Borrar</button></div>`); };
+
+/* ================= LOGIN ================= */
+function renderLogin(){
+  const ls=$("#loginScreen");
+  if(!session){ ls.classList.add("show");
+    $("#loginUsers").innerHTML=DB.users.filter(u=>u.active).map(u=>`<option value="${u.user}">${esc(u.name)} (${u.user} · ${u.role})</option>`).join("");
+  } else ls.classList.remove("show");
+}
+window.doLogin=()=>{ const user=$("#loginUsers").value, pin=$("#loginPin").value;
+  const u=DB.users.find(x=>x.user===user&&x.active);
+  if(!u||u.pin!==pin){ toast("Credenciales incorrectas"); return; }
+  setSession({name:u.name,user:u.user,role:u.role}); audit("login","Ingresó "+u.user); save(); renderLogin(); go("dashboard"); toast("Bienvenido, "+u.name); };
+window.doLogout=()=>{ audit("logout","Salió "+(session?.user||"")); save(); setSession(null); renderLogin(); };
+
+/* ================= INIT ================= */
+function boot(){
+  load(); applyTheme();
+  if(!session){ const a=DB.users.find(u=>u.active); if(a && DB.config.accessMode==="privado"){ /* exigir login */ } }
+  renderSession(); renderLogin();
+  $$("#nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
+  $("#rifaSel").addEventListener("change",e=>{ rifaId=e.target.value; go(document.querySelector("#views .view.active")?.id?.replace("v-","")||"dashboard"); });
+  $("#logoutBtn").addEventListener("click",doLogout);
+  $("#loginBtn").addEventListener("click",doLogin);
+  $("#loginPin")?.addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+  $("#modalWrap").addEventListener("click",e=>{ if(e.target.id==="modalWrap") closeModal(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeModal(); cerrarOverlay(); } });
+  // hash de verificación pública: #verificar-CODIGO
+  const h=(location.hash||"").replace("#",""); 
+  go("dashboard");
+  if(h.startsWith("verificar-")){ go("verificacion"); setTimeout(()=>{ $("#verInput").value=h.replace("verificar-",""); buscarCodigo(); },300); }
+  // exponer para inline handlers
+  ["go","closeModal","cerrarOverlay","buscarCodigo","exportVentasCSV","exportPartsCSV","exportDispCSV","exportAudCSV","backupJSON","actaPDF","copiarCodigo"].forEach(k=>window[k]=window[k]||eval(k));
+}
+document.readyState!=="loading"?boot():document.addEventListener("DOMContentLoaded",boot);
+
+</script>
+
+</body>
+</html>
